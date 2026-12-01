@@ -431,6 +431,8 @@ function renderInhalte() {
   }).join('');
 }
 
+// Zuordnung Video-ID -> Google-Drive-Datei-ID (aus drive.json, beim Start geladen)
+let DRIVE = {};
 function lessonHtml(g, si, li, l) {
   const key = `${g.id}:${si}:${li}`, open = st.openLes.has(key);
   const qs = l.nq ? g.questions.filter(q => q.url === l.url) : [];
@@ -438,10 +440,10 @@ function lessonHtml(g, si, li, l) {
   let body = '';
   if (open) {
     if (l.vid) {
-      body += l.local
-        ? `<video class="video" controls preload="metadata" src="${esc(fileUrl(l.local))}" data-course="${esc(l.url)}"></video>`
-        : '';
-      body += `<div class="novid" ${l.local ? 'hidden' : ''}>🎬 Das Video ist noch nicht heruntergeladen. <a class="linkbtn" href="${esc(l.url)}" target="_blank" rel="noopener">Im Kurs ansehen ↗</a></div>`;
+      const drv = DRIVE[l.vid];
+      if (drv) body += `<iframe class="video" style="border:0" src="https://drive.google.com/file/d/${esc(drv)}/preview" allow="autoplay; fullscreen" allowfullscreen data-course="${esc(l.url)}"></iframe>`;
+      else if (l.local) body += `<video class="video" controls preload="metadata" src="${esc(fileUrl(l.local))}" data-course="${esc(l.url)}"></video>`;
+      body += `<div class="novid" ${(drv || l.local) ? 'hidden' : ''}>🎬 Das Video ist noch nicht verfügbar. <a class="linkbtn" href="${esc(l.url)}" target="_blank" rel="noopener">Im Kurs ansehen ↗</a></div>`;
     }
     if (l.text && !(l.kind === 'quiz' || l.kind === 'fall')) body += `<div class="ltext">${esc(l.text)}</div>`;
     if (l.files.length) body += `<div class="lfiles">${l.files.map(([n, u]) => `<a class="linkbtn" href="${esc(u)}" target="_blank" rel="noopener">📎 ${esc(n)}</a>`).join('')}</div>`;
@@ -663,6 +665,8 @@ document.addEventListener('keydown', e => {
 
 if (store.theme) document.documentElement.dataset.theme = store.theme;
 render();
+// Drive-Zuordnung laden und neu rendern (streamt Videos aus deinem privaten Drive)
+fetch('drive.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(m => { DRIVE = m || {}; render(); }).catch(() => {});
 
 </script>
 </body>
